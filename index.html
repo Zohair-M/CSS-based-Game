@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CyberAttack — Protocol: Overdrive</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Subtle CRT Scanline & Grid Background -->
+  <div class="cyber-bg">
+    <div class="cyber-grid"></div>
+  </div>
+  <div class="scanlines"></div>
+
+  <!-- Top Navigation -->
+  <header class="navbar">
+    <div class="brand">
+      <span class="status-dot"></span>
+      <span>Cyber<span class="slash">//</span>Attack</span>
+    </div>
+    <nav class="nav-links">
+      <a href="#arena">PLAY</a>
+      <a href="#intel">DATABASE</a>
+      <span class="nav-badge">SYS.v2.077</span>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- Hero Header -->
+    <section class="hero">
+      <p class="terminal-tag">&gt; INITIALIZING NEURAL LINK...</p>
+      <h1 class="glitch" data-text="PROTOCOL: OVERDRIVE">PROTOCOL: OVERDRIVE</h1>
+      <p class="subtitle">
+        Breach the rogue firewall. Vaporize hunter drones, harvest data shards,
+        and unleash EMP shockwaves inside the cyber-grid.
+      </p>
+    </section>
+
+    <!-- Game Terminal Section -->
+    <section id="arena" class="game-terminal">
+      <!-- Top HUD -->
+      <div class="hud-bar">
+        <div class="hud-stat">
+          <span class="label">SCORE</span>
+          <span id="hud-score" class="value cyan">00000</span>
+        </div>
+        <div class="hud-stat">
+          <span class="label">WAVE</span>
+          <span id="hud-wave" class="value yellow">01</span>
+        </div>
+        <div class="hud-stat">
+          <span class="label">COMBO</span>
+          <span id="hud-combo" class="value magenta">x1</span>
+        </div>
+        <div class="hud-stat">
+          <span class="label">HIGH SCORE</span>
+          <span id="hud-highscore" class="value">00000</span>
+        </div>
+      </div>
+
+      <!-- Status Bars & Quick Toggles -->
+      <div class="hud-meters">
+        <div class="meter-group">
+          <span class="label">HULL INTEGRITY</span>
+          <div class="meter-track">
+            <div id="hp-bar" class="meter-fill hp-fill" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <div class="meter-group">
+          <span class="label">EMP CHARGE [SPACE]</span>
+          <div class="meter-track">
+            <div id="emp-bar" class="meter-fill emp-fill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="hud-controls">
+          <button id="btn-autofire" class="mini-btn" type="button">AUTO-FIRE: OFF</button>
+          <button id="btn-sound" class="mini-btn active" type="button">SFX: ON</button>
+        </div>
+      </div>
+
+      <!-- Canvas Frame -->
+      <div class="canvas-wrapper">
+        <canvas id="gameCanvas" width="840" height="500"></canvas>
+
+        <!-- Start Overlay -->
+        <div id="overlay-start" class="canvas-overlay">
+          <div class="overlay-box">
+            <span class="chip">NETRUNNER ARENA</span>
+            <h2>READY TO JUMP IN?</h2>
+            <p>Move with <strong>WASD / Arrows</strong> • Aim &amp; Fire with <strong>Mouse</strong> • Blast with <strong>Spacebar</strong></p>
+            <button id="btn-start" class="cyber-btn" type="button">INITIATE BREACH</button>
+          </div>
+        </div>
+
+        <!-- Game Over Overlay -->
+        <div id="overlay-gameover" class="canvas-overlay hidden">
+          <div class="overlay-box danger">
+            <span class="chip danger-chip">CONNECTION SEVERED</span>
+            <h2>SYSTEM CRASHED</h2>
+            <div class="final-stats">
+              <div><span>FINAL SCORE</span><strong id="final-score">0</strong></div>
+              <div><span>WAVE REACHED</span><strong id="final-wave">1</strong></div>
+            </div>
+            <button id="btn-restart" class="cyber-btn" type="button">REBOOT LINK</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Controls Strip -->
+      <div class="controls-strip">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>ARROWS</kbd> Move</span>
+        <span><kbd>MOUSE</kbd> Aim &amp; Shoot</span>
+        <span><kbd>SPACE</kbd> EMP Shockwave (at 100%)</span>
+      </div>
+    </section>
+
+    <!-- Cyberpunk CSS Showcase Cards (Enemy & Module Database) -->
+    <section id="intel" class="intel-section">
+      <div class="section-header">
+        <span class="terminal-tag">&gt; THREAT_DATABASE.LOG</span>
+        <h2>HOSTILE PROTOCOLS &amp; SYSTEMS</h2>
+      </div>
+
+      <div class="cyber-cards">
+        <article class="cyber-card card-magenta">
+          <div class="card-tag">CLASS // 01</div>
+          <h3>SEEKER DRONE</h3>
+          <p>Fast crimson-pink interceptors that lock directly onto your neural coordinates. Destroy before they swarm.</p>
+          <div class="card-stat">THREAT: <span>HIGH SPEED</span></div>
+        </article>
+
+        <article class="cyber-card card-yellow">
+          <div class="card-tag">CLASS // 02</div>
+          <h3>ARMORED SENTINEL</h3>
+          <p>Heavy hexagonal firewall nodes reinforced with 3 layers of encryption. Drops bonus data shards on collapse.</p>
+          <div class="card-stat">THREAT: <span>3x ARMOR</span></div>
+        </article>
+
+        <article class="cyber-card card-cyan">
+          <div class="card-tag">CLASS // 03</div>
+          <h3>GLITCH PHANTOM</h3>
+          <p>Erratic malware cubes that phase laterally across the grid, making predictive targeting lethal.</p>
+          <div class="card-stat">THREAT: <span>ERRATIC PATH</span></div>
+        </article>
+
+        <article class="cyber-card card-green">
+          <div class="card-tag">MODULE // EMP</div>
+          <h3>OVERDRIVE PULSE</h3>
+          <p>Collect glowing data shards and chain kills to charge your capacitor. Press Spacebar to vaporize nearby threats.</p>
+          <div class="card-stat">STATUS: <span>OVERCLOCKED</span></div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Cyber//Attack TERMINAL • PURE HTML / CSS / JS</span>
+  </footer>
+
+  <script src="game.js"></script>
+</body>
+</html>
