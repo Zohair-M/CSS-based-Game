@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="cyber">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -21,6 +21,14 @@
     <div class="brand">
       <span class="status-dot"></span>
       <span>Cyber<span class="slash">//</span>Attack</span>
+    </div>
+    <!-- Theme switcher:  each button stores a theme in the data-theme -->
+    <div class="theme-switcher">
+      <span class="theme-label">THEME:</span>
+      <button class="theme-btn active" data-theme="cyber" title="Cyber Cyan"></button>
+      <button class="theme-btn" data-theme="matrix" title="Matrix Green"></button>
+      <button class="theme-btn" data-theme="solar" title="Solar Flare"></button>
+      <button class="theme-btn" data-theme="violet" title="UltraViolet"></button>
     </div>
     <nav class="nav-links">
       <a href="#arena">PLAY</a>
@@ -81,6 +89,12 @@
         <div class="hud-controls">
           <button id="btn-autofire" class="mini-btn" type="button">AUTO-FIRE: OFF</button>
           <button id="btn-sound" class="mini-btn active" type="button">SFX: ON</button>
+          <button id="btn-pause" class="mini-btn" type="button">PAUSE [P]</button>
+        </div>
+
+        <div class="meter-group">
+          <span class="label">DASH [SHIFT]</span>
+          <div class="meter-track"><div id="dahs-bar" class="meter-fill dash-fill" style="width: 100%"></div>
         </div>
       </div>
 
@@ -95,6 +109,15 @@
             <h2>READY TO JUMP IN?</h2>
             <p>Move with <strong>WASD / Arrows</strong> • Aim &amp; Fire with <strong>Mouse</strong> • Blast with <strong>Spacebar</strong></p>
             <button id="btn-start" class="cyber-btn" type="button">INITIATE BREACH</button>
+          </div>
+        </div>
+
+        <div id="overlay-pause" class="canvas-overlay hidden">
+          <div class="overlay-box">
+            <span class="chip">LINK SUSPENDED</span>
+            <h2>SYSTEM PAUSED</h2>
+            <p>Press <strong>P</strong>, <strong>ESC</strong>, or click below to resume.</p>
+            <button id="btn-resume" class="cyber-btn" type="button">RESUME BREACH</button>
           </div>
         </div>
 

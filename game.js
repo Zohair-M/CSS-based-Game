@@ -94,7 +94,8 @@ const state = {
   autoFire: false,
   shake: 0,
   spawnTimer: 0,
-  waveTimer: 0,
+  enemiesToSpawn: 0,
+  breakTimer: 0,
   keys: {},
   mouse: { x: canvas.width / 2, y: canvas.height / 2, down: false }
 };
@@ -149,6 +150,20 @@ function startGame() {
   overlayStart.classList.add("hidden");
   overlayGameOver.classList.add("hidden");
   playSound("pickup");
+}
+
+// New helper to initialize any wave cleanly:
+function startWave(waveNum) {
+  state.wave = waveNum;
+  if (waveNum % 5 === 0) {
+    // Every 5th wave (5, 10, 15...) is a Boss wave!
+    state.enemiesToSpawn = 0;
+    spawnBoss(waveNum);
+    addFloatingText(canvas.width / 2, 100, `WARNING: BOSS MK-${waveNum / 5}`, theme.secondary);
+  } else {
+    state.enemiesToSpawn = 7 + waveNum * 3;
+    addFloatingText(canvas.width / 2, 85, `WAVE ${waveNum} BREACH`, theme.accent);
+  }
 }
 
 function gameOver() {
@@ -295,12 +310,24 @@ function update() {
   if (!state.running) return;
 
   // Wave progression
-  state.waveTimer++;
-  if (state.waveTimer > 900) { // New wave every ~15 seconds
-    state.wave++;
-    state.waveTimer = 0;
-    addFloatingText(canvas.width / 2, 70, `WAVE ${state.wave} BREACH`, "#fcee0a");
+  if (state.breakTimer > 0) {
+  // Currently in the 3-second break between waves
+  state.breakTimer--;
+  if (state.breakTimer === 0) startWave(state.wave + 1);
+} else if (state.enemiesToSpawn > 0) {
+  // Still spawning enemies for this wave
+  state.spawnTimer--;
+  if (state.spawnTimer <= 0) {
+    spawnEnemy();
+    state.enemiesToSpawn--;
+    state.spawnTimer = Math.max(18, 56 - state.wave * 4);
   }
+} else if (enemies.length === 0 && !boss) {
+  // Quota is 0 AND arena is empty -> Wave Cleared!
+  state.breakTimer = 180; // 180 frames = ~3 seconds at 60fps
+  player.hp = Math.min(player.maxHp, player.hp + 15);
+  addFloatingText(player.x, player.y - 25, "+15 HULL REPAIR", theme.green);
+}
 
   // Combo decay
   if (state.combo > 1) {
@@ -481,6 +508,14 @@ function update() {
 function draw() {
   ctx.save();
 
+  if (state.running && state.breakTimer > 0) {
+  const secs = Math.ceil(state.breakTimer / 60); // Convert frames to seconds (3, 2, 1)
+  ctx.font = "bold 16px 'Orbitron', monospace";
+  ctx.fillStyle = theme.green;
+  ctx.textAlign = "center";
+  ctx.fillText(`WAVE ${state.wave} CLEARED // NEXT IN ${secs}...`, canvas.width / 2, 70);
+}
+
   // Screen Shake
   if (state.shake > 0.4) {
     ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
@@ -606,11 +641,149 @@ function draw() {
 
   ctx.restore();
 }
+// Holds the active canvas colors so the game matches whichever CSS theme is picked
+const theme = { primary: "#00f3ff", secondary: "#ff0055", accent: "#fcee0a", green: "#00ff66" };
+const themeButtons = document.querySelectorAll(".theme-btn");
+
+function setTheme(name) {
+  // 1. Update <html data-theme="..."> so CSS swaps immediately
+  document.documentElement.setAttribute("data-theme", name);
+  localStorage.setItem("cyberAttackTheme", name);
+  themeButtons.forEach((b) => b.classList.toggle("active", b.dataset.theme === name));
+
+  // 2. Read the new CSS variables back into JavaScript for canvas drawing
+  const styles = getComputedStyle(document.documentElement);
+  theme.primary = styles.getPropertyValue("--cyan").trim();
+  theme.secondary = styles.getPropertyValue("--magenta").trim();
+  theme.accent = styles.getPropertyValue("--yellow").trim();
+  theme.green = styles.getPropertyValue("--green").trim();
+}
+
+themeButtons.forEach((btn) => btn.addEventListener("click", () => setTheme(btn.dataset.theme)));
+setTheme(localStorage.getItem("cyberAttackTheme") || "cyber");
+
+//Pause 
+const overlayPause = document.getElementById("overlay-pause");
+const btnPause = document.getElementById("btn-pause");
+const btnResume = document.getElementById("btn-resume");
+
+// Add `paused: false` inside your `state` object, then add this function:
+function togglePause() {
+  if (!state.running) return; // Don't pause on the Start or Game Over screen
+  state.paused = !state.paused;
+  overlayPause.classList.toggle("hidden", !state.paused);
+  btnPause.classList.toggle("active", state.paused);
+  btnPause.textContent = state.paused ? "RESUME [P]" : "PAUSE [P]";
+}
+
+btnPause.addEventListener("click", togglePause);
+btnResume.addEventListener("click", togglePause);
+// Inside your window "keydown" listener, add:
+if (e.code === "KeyP" || e.code === "Escape") togglePause();
 
 function loop() {
   update();
   draw();
   requestAnimationFrame(loop);
+}
+
+const elDashBar = document.getElementById("dash-bar");
+let dashTrails = []; // Stores ghost silhouettes during a dash
+
+// Add to `player` inside resetGame():
+dashTimer: 0, dashCooldown; 0, dashMaxCooldow; 90, // 90 frames = 1.5s cooldown
+
+function triggerDash() {
+  if (!state.running || state.paused || player.dashCooldown > 0) return;
+
+  // Dash in the direction of movement keys, or toward mouse if standing still
+  let dx = (state.keys["KeyD"] || state.keys["ArrowRight"] ? 1 : 0) - (state.keys["KeyA"] || state.keys["ArrowLeft"] ? 1 : 0);
+  let dy = (state.keys["KeyS"] || state.keys["ArrowDown"] ? 1 : 0) - (state.keys["KeyW"] || state.keys["ArrowUp"] ? 1 : 0);
+
+  if (dx === 0 && dy === 0) {
+    dx = Math.cos(player.angle);
+    dy = Math.sin(player.angle);
+  } else {
+    const len = Math.hypot(dx, dy);
+    dx /= len; dy /= len; // Normalize diagonal speed so it's not 1.4x faster
+  }
+
+  player.vx = dx * 16;
+  player.vy = dy * 16;
+  player.dashTimer = 11;
+  player.dashCooldown = player.dashMaxCooldown;
+  player.invuln = Math.max(player.invuln, 14); // Invincible during dash!
+}
+
+// Listen for Shift key and Right-Click (button === 2):
+// In keydown: if (e.code === "ShiftLeft" || e.code === "ShiftRight") triggerDash();
+// On canvas: canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+// In canvas mousedown: if (e.button === 2) triggerDash();
+
+let powerups = []; // Pickups dropped by Sentinels/Bosses
+
+// Math helper: calculates shortest distance from point (px,py) to line segment (x1,y1)->(x2,y2)
+function distToSegment(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
+
+// Inside firing logic in update():
+if (isFiring) {
+  if (player.weapon === "laser") {
+    player.laserActive = true; // Tells draw() to paint the glowing beam
+    player.laserTick++;
+    if (player.laserTick % 4 === 0) { // Deal 1 damage every 4 frames (15 hits/sec)
+      const endX = player.x + Math.cos(player.angle) * 1000;
+      const endY = player.y + Math.sin(player.angle) * 1000;
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        if (distToSegment(enemies[i].x, enemies[i].y, player.x, player.y, endX, endY) < enemies[i].radius + 10) {
+          enemies[i].hp--;
+          if (enemies[i].hp <= 0) killEnemy(i); // Move your enemy-death code into a reusable killEnemy(i) function!
+        }
+      }
+    }
+  } else if (player.fireCooldown <= 0) {
+    const angles = player.weapon === "triple"
+      ? [player.angle - 0.18, player.angle, player.angle + 0.18]
+      : [player.angle];
+    angles.forEach((a) => bullets.push({ x: player.x, y: player.y, vx: Math.cos(a) * 11, vy: Math.sin(a) * 11, radius: 4 }));
+    player.fireCooldown = 8;
+    playSound("shoot");
+  }
+}
+
+let boss = null;
+let enemyBullets = [];
+
+function spawnBoss(waveNum) {
+  const maxHp = 45 + waveNum * 12; // Scales harder every 5 waves
+  boss = {
+    x: canvas.width / 2, y: -50, targetY: 110,
+    radius: 38, hp: maxHp, maxHp,
+    angle: 0, moveDir: 1, fireTimer: 60, points: 2000 + waveNum * 300
+  };
+}
+
+// Inside update() when boss exists:
+if (boss) {
+  boss.angle += 0.025;
+  if (boss.y < boss.targetY) boss.y += 2; // Enter arena smoothly
+  else {
+    boss.x += boss.moveDir * 1.8;
+    if (boss.x > canvas.width - 70 || boss.x < 70) boss.moveDir *= -1; // Bounce off walls
+
+    boss.fireTimer--;
+    if (boss.fireTimer <= 0) {
+      // Fire a 10-bullet radial ring around the boss
+      for (let k = 0; k < 10; k++) {
+        const a = (Math.PI * 2 * k) / 10 + boss.angle;
+        enemyBullets.push({ x: boss.x, y: boss.y, vx: Math.cos(a) * 3.8, vy: Math.sin(a) * 3.8, radius: 5 });
+      }
+      boss.fireTimer = 65;
+    }
+  }
 }
 
 // Initialize ambient loop
