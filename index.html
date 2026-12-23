@@ -68,6 +68,10 @@
           <span class="label">HIGH SCORE</span>
           <span id="hud-highscore" class="value">00000</span>
         </div>
+        <div class="hud-stat">
+          <span class="label">WEAPON</span>
+          <span id="hud-weapon" class="value cyan">PULSE</span>
+        </div>
       </div>
 
       <!-- Status Bars & Quick Toggles -->
@@ -94,9 +98,10 @@
 
         <div class="meter-group">
           <span class="label">DASH [SHIFT]</span>
-          <div class="meter-track"><div id="dahs-bar" class="meter-fill dash-fill" style="width: 100%"></div>
+          <div class="meter-track">
+            <div id="dash-bar" class="meter-fill dash-fill" style="width: 100%"></div>
+          </div>    
         </div>
-      </div>
 
       <!-- Canvas Frame -->
       <div class="canvas-wrapper">
