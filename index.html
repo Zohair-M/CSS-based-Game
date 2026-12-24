@@ -3,54 +3,57 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CyberAttack — Protocol: Overdrive</title>
+  <title>CyberAttack - Protocol: Overdrive</title>
+  <!-- load sci-fi display font and monospace font from google fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- Subtle CRT Scanline & Grid Background -->
-  <div class="cyber-bg">
-    <div class="cyber-grid"></div>
-  </div>
+  <!-- fixed background grid and crt scanline filter -->
+  <div class="cyber-bg"><div class="cyber-grid"></div></div>
   <div class="scanlines"></div>
 
-  <!-- Top Navigation -->
+  <!-- sticky top bar with logo, theme picker, and section links -->
   <header class="navbar">
     <div class="brand">
       <span class="status-dot"></span>
       <span>Cyber<span class="slash">//</span>Attack</span>
     </div>
-    <!-- Theme switcher:  each button stores a theme in the data-theme -->
-    <div class="theme-switcher">
-      <span class="theme-label">THEME:</span>
-      <button class="theme-btn active" data-theme="cyber" title="Cyber Cyan"></button>
-      <button class="theme-btn" data-theme="matrix" title="Matrix Green"></button>
-      <button class="theme-btn" data-theme="solar" title="Solar Flare"></button>
-      <button class="theme-btn" data-theme="violet" title="UltraViolet"></button>
+
+    <div class="nav-right">
+      <!-- each button sets data-theme on <html> via js -->
+      <div class="theme-switcher" aria-label="Color Theme">
+        <span class="theme-label">THEME:</span>
+        <button class="theme-btn active" data-theme="cyber" title="Cyber Cyan"></button>
+        <button class="theme-btn" data-theme="matrix" title="Matrix Green"></button>
+        <button class="theme-btn" data-theme="solar" title="Solar Flare"></button>
+        <button class="theme-btn" data-theme="violet" title="Ultraviolet"></button>
+      </div>
+
+      <nav class="nav-links">
+        <a href="#arena">PLAY</a>
+        <a href="#intel">DATABASE</a>
+        <span class="nav-badge">SYS.v2.077</span>
+      </nav>
     </div>
-    <nav class="nav-links">
-      <a href="#arena">PLAY</a>
-      <a href="#intel">DATABASE</a>
-      <span class="nav-badge">SYS.v2.077</span>
-    </nav>
   </header>
 
   <main class="container">
-    <!-- Hero Header -->
+    <!-- title section, data-text is used by css ::before and ::after for the glitch layers -->
     <section class="hero">
       <p class="terminal-tag">&gt; INITIALIZING NEURAL LINK...</p>
       <h1 class="glitch" data-text="PROTOCOL: OVERDRIVE">PROTOCOL: OVERDRIVE</h1>
       <p class="subtitle">
-        Breach the rogue firewall. Vaporize hunter drones, harvest data shards,
-        and unleash EMP shockwaves inside the cyber-grid.
+        Breach the rogue firewall. Stack laser &amp; 3X weapon boosts, dash through
+        boss lunges, and survive the cyber-grid.
       </p>
     </section>
 
-    <!-- Game Terminal Section -->
+    <!-- main game box (this whole section goes fullscreen when you press F) -->
     <section id="arena" class="game-terminal">
-      <!-- Top HUD -->
+      <!-- top numbers row -->
       <div class="hud-bar">
         <div class="hud-stat">
           <span class="label">SCORE</span>
@@ -65,16 +68,20 @@
           <span id="hud-combo" class="value magenta">x1</span>
         </div>
         <div class="hud-stat">
-          <span class="label">HIGH SCORE</span>
-          <span id="hud-highscore" class="value">00000</span>
-        </div>
-        <div class="hud-stat">
           <span class="label">WEAPON</span>
           <span id="hud-weapon" class="value cyan">PULSE</span>
         </div>
+        <div class="hud-stat">
+          <span class="label">RECORDS (SCR / WV / CMB)</span>
+          <span class="value records-inline">
+            <span id="hud-highscore">00000</span> /
+            <span id="hud-maxwave" class="yellow">01</span> /
+            <span id="hud-maxcombo" class="magenta">x1</span>
+          </span>
+        </div>
       </div>
 
-      <!-- Status Bars & Quick Toggles -->
+      <!-- progress bars and toggle buttons -->
       <div class="hud-meters">
         <div class="meter-group">
           <span class="label">HULL INTEGRITY</span>
@@ -90,33 +97,39 @@
           </div>
         </div>
 
+        <div class="meter-group">
+          <span class="label">DASH [SHIFT / R-CLICK]</span>
+          <div class="meter-track">
+            <div id="dash-bar" class="meter-fill dash-fill" style="width: 100%"></div>
+          </div>
+        </div>
+
         <div class="hud-controls">
           <button id="btn-autofire" class="mini-btn" type="button">AUTO-FIRE: OFF</button>
           <button id="btn-sound" class="mini-btn active" type="button">SFX: ON</button>
           <button id="btn-pause" class="mini-btn" type="button">PAUSE [P]</button>
+          <button id="btn-fullscreen" class="mini-btn" type="button">FULL [F]</button>
         </div>
+      </div>
 
-        <div class="meter-group">
-          <span class="label">DASH [SHIFT]</span>
-          <div class="meter-track">
-            <div id="dash-bar" class="meter-fill dash-fill" style="width: 100%"></div>
-          </div>    
-        </div>
-
-      <!-- Canvas Frame -->
+      <!-- canvas + overlay screens stacked inside the same wrapper -->
       <div class="canvas-wrapper">
         <canvas id="gameCanvas" width="840" height="500"></canvas>
 
-        <!-- Start Overlay -->
+        <!-- start popup -->
         <div id="overlay-start" class="canvas-overlay">
           <div class="overlay-box">
             <span class="chip">NETRUNNER ARENA</span>
             <h2>READY TO JUMP IN?</h2>
-            <p>Move with <strong>WASD / Arrows</strong> • Aim &amp; Fire with <strong>Mouse</strong> • Blast with <strong>Spacebar</strong></p>
+            <p>
+              <strong>WASD / Arrows</strong> Move &bull; <strong>Mouse</strong> Aim &amp; Fire &bull;
+              <strong>Shift / R-Click</strong> Dash &bull; <strong>Space</strong> EMP
+            </p>
             <button id="btn-start" class="cyber-btn" type="button">INITIATE BREACH</button>
           </div>
         </div>
 
+        <!-- pause popup (starts hidden) -->
         <div id="overlay-pause" class="canvas-overlay hidden">
           <div class="overlay-box">
             <span class="chip">LINK SUSPENDED</span>
@@ -126,61 +139,84 @@
           </div>
         </div>
 
-        <!-- Game Over Overlay -->
+        <!-- game over popup (starts hidden) -->
         <div id="overlay-gameover" class="canvas-overlay hidden">
           <div class="overlay-box danger">
             <span class="chip danger-chip">CONNECTION SEVERED</span>
             <h2>SYSTEM CRASHED</h2>
             <div class="final-stats">
-              <div><span>FINAL SCORE</span><strong id="final-score">0</strong></div>
-              <div><span>WAVE REACHED</span><strong id="final-wave">1</strong></div>
+              <div><span>SCORE</span><strong id="final-score">0</strong></div>
+              <div><span>WAVE</span><strong id="final-wave">1</strong></div>
+              <div><span>PEAK COMBO</span><strong id="final-combo">x1</strong></div>
             </div>
+            <p class="best-line">
+              ALL-TIME BEST - Score: <strong id="best-score">0</strong> &bull;
+              Wave: <strong id="best-wave">1</strong> &bull;
+              Combo: <strong id="best-combo">x1</strong>
+            </p>
             <button id="btn-restart" class="cyber-btn" type="button">REBOOT LINK</button>
           </div>
         </div>
       </div>
 
-      <!-- Bottom Controls Strip -->
+      <!-- keybind hints -->
       <div class="controls-strip">
-        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>ARROWS</kbd> Move</span>
+        <span><kbd>WASD</kbd> Move</span>
         <span><kbd>MOUSE</kbd> Aim &amp; Shoot</span>
-        <span><kbd>SPACE</kbd> EMP Shockwave (at 100%)</span>
+        <span><kbd>SHIFT</kbd> / <kbd>R-CLICK</kbd> Dash</span>
+        <span><kbd>SPACE</kbd> EMP</span>
+        <span><kbd>P</kbd> Pause</span>
+        <span><kbd>F</kbd> Fullscreen</span>
       </div>
     </section>
 
-    <!-- Cyberpunk CSS Showcase Cards (Enemy & Module Database) -->
+    <!-- info cards explaining enemies and upgrades -->
     <section id="intel" class="intel-section">
       <div class="section-header">
         <span class="terminal-tag">&gt; THREAT_DATABASE.LOG</span>
-        <h2>HOSTILE PROTOCOLS &amp; SYSTEMS</h2>
+        <h2>HOSTILE PROTOCOLS &amp; UPGRADES</h2>
       </div>
 
       <div class="cyber-cards">
         <article class="cyber-card card-magenta">
           <div class="card-tag">CLASS // 01</div>
           <h3>SEEKER DRONE</h3>
-          <p>Fast crimson-pink interceptors that lock directly onto your neural coordinates. Destroy before they swarm.</p>
+          <p>Fast interceptors that lock directly onto your neural coordinates. Clear them fast to keep combos alive.</p>
           <div class="card-stat">THREAT: <span>HIGH SPEED</span></div>
         </article>
 
         <article class="cyber-card card-yellow">
           <div class="card-tag">CLASS // 02</div>
           <h3>ARMORED SENTINEL</h3>
-          <p>Heavy hexagonal firewall nodes reinforced with 3 layers of encryption. Drops bonus data shards on collapse.</p>
+          <p>Heavy hexagonal nodes reinforced with 3 layers of encryption. High chance to drop weapon upgrades.</p>
           <div class="card-stat">THREAT: <span>3x ARMOR</span></div>
         </article>
 
         <article class="cyber-card card-cyan">
           <div class="card-tag">CLASS // 03</div>
           <h3>GLITCH PHANTOM</h3>
-          <p>Erratic malware cubes that phase laterally across the grid, making predictive targeting lethal.</p>
+          <p>Erratic malware cubes that phase laterally across the grid, weaving past careless shots.</p>
           <div class="card-stat">THREAT: <span>ERRATIC PATH</span></div>
         </article>
 
+        <article class="cyber-card card-magenta">
+          <div class="card-tag">CLASS // BOSS (WAVE 5x)</div>
+          <h3>APEX OVERLORD</h3>
+          <p>Hunts you directly across the grid, fires aimed spreads, and telegraphs high-speed lunges every few seconds.</p>
+          <div class="card-stat">THREAT: <span>EXTREME</span></div>
+        </article>
+
+        <article class="cyber-card card-yellow">
+          <div class="card-tag">UPGRADE // STACKABLE</div>
+          <h3>3X &amp; TWIN LASERS</h3>
+          <p>Stack 2 <strong>LZR</strong> orbs for Twin Lasers, or combine <strong>3X + LZR</strong> to fire a 3-beam Laser Spread.</p>
+          <div class="card-stat">SYNERGY: <span>ADDITIVE</span></div>
+        </article>
+
         <article class="cyber-card card-green">
-          <div class="card-tag">MODULE // EMP</div>
-          <h3>OVERDRIVE PULSE</h3>
-          <p>Collect glowing data shards and chain kills to charge your capacitor. Press Spacebar to vaporize nearby threats.</p>
+          <div class="card-tag">MODULE // MOBILITY</div>
+          <h3>PHASE DASH &amp; EMP</h3>
+          <p>Press <strong>Shift</strong> to phase-dash through boss lunges, and <strong>Space</strong> at 100% EMP to wipe threats.</p>
           <div class="card-stat">STATUS: <span>OVERCLOCKED</span></div>
         </article>
       </div>
@@ -188,7 +224,7 @@
   </main>
 
   <footer class="footer">
-    <span>Cyber//Attack TERMINAL • PURE HTML / CSS / JS</span>
+    <span>Cyber//Attack TERMINAL &bull; HTML / CSS / JS</span>
   </footer>
 
   <script src="game.js"></script>
