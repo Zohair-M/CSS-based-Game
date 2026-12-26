@@ -179,6 +179,11 @@ function saveRecords() {
   }
 }
 
+// +20% damage per combo level (x1 = 1.0x, x6 = 2.0x, x11 = 3.0x)
+function getComboDamage(){
+  return 1 + (state.combo - 1) * 0.2;
+}
+
 // sets up either a normal wave quota or a boss on every 5th wave
 function startWave(waveNum) {
   state.wave = waveNum;
@@ -400,7 +405,7 @@ function killEnemy(index) {
 
   const gained = e.points * state.combo;
   state.score += gained;
-  state.combo = Math.min(8, state.combo + 1);
+  state.combo++; // combo uncapped so higher Combo = more damage
   if (state.combo > state.peakRunCombo) state.peakRunCombo = state.combo;
   state.comboTimer = 150;
   state.emp = Math.min(100, state.emp + 8);
@@ -626,7 +631,7 @@ function update() {
           const e = enemies[i];
           const hit = beams.some((b) => distToSegment(e.x, e.y, b.x1, b.y1, b.x2, b.y2) < e.radius + 9);
           if (hit) {
-            e.hp--;
+            e.hp -= getComboDamage();
             spawnParticles(e.x, e.y, theme.secondary, 2, 2);
             if (e.hp <= 0) killEnemy(i);
           }
@@ -635,7 +640,7 @@ function update() {
           const bossHits = beams.filter((b) => distToSegment(boss.x, boss.y, b.x1, b.y1, b.x2, b.y2) < boss.radius + 9).length;
           if (bossHits > 0) {
             spawnParticles(boss.x + (Math.random() - 0.5) * 20, boss.y + (Math.random() - 0.5) * 20, theme.primary, 2, 2);
-            damageBoss(Math.min(2, bossHits));
+            damageBoss(Math.min(2, bossHits) * getComboDamage());
           }
         }
       }
@@ -643,7 +648,7 @@ function update() {
       const angles = player.tripleTimer > 0 ? [player.angle - 0.18, player.angle, player.angle + 0.18] : [player.angle];
       angles.forEach((a) => bullets.push({
         x: player.x + Math.cos(a) * 18, y: player.y + Math.sin(a) * 18,
-        vx: Math.cos(a) * 11, vy: Math.sin(a) * 11, radius: 4,
+        vx: Math.cos(a) * 11, vy: Math.sin(a) * 11, radius: 4 + Math.min(3, (state.combo -1) * 0.2), // bullets loof chunkier as damgade rises
         color: player.tripleTimer > 0 ? theme.accent : theme.primary
       }));
       player.fireCooldown = 8;
@@ -713,7 +718,7 @@ function update() {
     for (let j = bullets.length - 1; j >= 0; j--) {
       if (boss && Math.hypot(boss.x - bullets[j].x, boss.y - bullets[j].y) < boss.radius + bullets[j].radius) {
         bullets.splice(j, 1);
-        damageBoss(1);
+        damageBoss(getComboDamage());
       }
     }
 
@@ -761,7 +766,7 @@ function update() {
     for (let j = bullets.length - 1; j >= 0; j--) {
       if (Math.hypot(e.x - bullets[j].x, e.y - bullets[j].y) < e.radius + bullets[j].radius) {
         bullets.splice(j, 1);
-        e.hp--;
+        e.hp -= getComboDamage();
         if (e.hp <= 0) { destroyed = true; killEnemy(i); break; }
       }
     }
@@ -1004,6 +1009,16 @@ function draw() {
     ctx.font = "bold 16px 'Orbitron', monospace"; ctx.fillStyle = theme.green; ctx.textAlign = "center";
     ctx.fillText(`WAVE ${state.wave} CLEARED // NEXT IN ${Math.ceil(state.breakTimer / 60)}...`, canvas.width / 2, 70);
   }
+
+  if (state.combo > 1) {
+  ctx.save();
+  ctx.font = "bold 12px 'Orbitron', monospace";
+  ctx.fillStyle = theme.accent;
+  ctx.textAlign = "left";
+  ctx.fillText(`DMG: ${getComboDamage().toFixed(1)}x`, 16, 26);
+  ctx.restore();
+}
+
 
   ctx.font = "bold 14px 'Orbitron', monospace"; ctx.textAlign = "center";
   floatingTexts.forEach((ft) => { ctx.globalAlpha = Math.max(0, ft.life); ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y); });
