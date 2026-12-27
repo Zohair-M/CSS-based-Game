@@ -45,6 +45,16 @@
   --border: rgba(192, 96, 255, 0.3);
 }
 
+[data-theme="ice"] {
+  --bg: #03070c;
+  --panel: rgba(8, 18, 28, 0.86);
+  --cyan: #7df9ff;
+  --magenta: #4d79ff;
+  --yellow: #e0ffff;
+  --green: #00ffa6;
+  --border: rgba(125, 249, 255, 0.3);
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
