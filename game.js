@@ -1091,6 +1091,7 @@ function draw() {
   ctx.textAlign = "left";
   ctx.fillText(`DMG: ${getComboDamage().toFixed(1)}x`, 16, 26);
   ctx.restore();
+  }
 
   
     // custom spinning reticle at mouse position
@@ -1114,7 +1115,7 @@ function draw() {
       ctx.beginPath();
       ctx.moveTo(r, -4); ctx.lineTo(r + 4, 0); ctx.lineTo(r, 4);
       ctx.stroke();
-    }
+  }
 
     // hit marker X flash when shots connect
     if (state.hitMarkerTimer > 0) {
@@ -1131,7 +1132,6 @@ function draw() {
     ctx.restore();
   }
   
-}
 
 
   ctx.font = "bold 14px 'Orbitron', monospace"; ctx.textAlign = "center";
