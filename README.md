@@ -2,7 +2,7 @@
 
 Cyber//Attack is a cyberpunk browser arcade shooter built with HTML, CSS, and vanilla JavaScript. You pilot a ship inside a neon grid, dodge and destroy waves of enemies, stack weapon powerups, and fight bosses every 5 waves.
 
-![Cyber//Attack gameplay screenshot](.)
+![Cyber//Attack gameplay screenshot](./screenshot.png)
 
 ## Why I Made This
 
@@ -13,7 +13,7 @@ I wanted to practice building a full website styled with custom CSS effects (lik
 No frameworks, dependencies, or build tools are needed.
 
 1. Clone the repository:
-   `git clone https://github.com/YOUR-USERNAME/YOUR-REPO.git`
+   `git clone [https://github.com/Zohair-M/CSS-based-Game.git](https://github.com/Zohair-M/CSS-based-Game)`
 2. Open the project folder and double-click `index.html` to run it in your browser, or start a quick local server:
    `python3 -m http.server 8080`
 3. Open `http://localhost:8080` in Chrome, Firefox, Edge, or Safari.
