@@ -121,6 +121,11 @@ body {
   );
 }
 
+/* hides scan lines overlay when body has .no-scanlines*/
+body.no-scanlines .scanlines {
+  display: none;
+}
+
 /* sticky navbar */
 .navbar {
   display: flex;
@@ -198,6 +203,7 @@ body {
 .theme-btn[data-theme="matrix"] { background: #00ff66; }
 .theme-btn[data-theme="solar"] { background: #ff9d00; }
 .theme-btn[data-theme="violet"] { background: #c060ff; }
+.theme-btn[data-theme="ice"] { background: #7df9ff; }
 .theme-btn:hover { transform: scale(1.15); }
 .theme-btn.active { border-color: #fff; box-shadow: 0 0 8px #fff; }
 
@@ -471,7 +477,7 @@ body {
   width: 100%;
   height: auto;
   aspect-ratio: 840 / 500;
-  cursor: crosshair;
+  cursor: none;
 }
 
 .canvas-overlay {
@@ -666,6 +672,38 @@ kbd {
 
 .card-stat span { color: var(--text); }
 
+.leaderboard-section { margin-top: 4rem; }
+
+.table-wrap {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  overflow-x: auto;
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
+}
+
+.cyber-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.92rem;
+}
+
+.cyber-table th,
+.cyber-table td {
+  padding: 0.85rem 1.1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.cyber-table th {
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  color: var(--cyan);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.cyber-table tr:first-child td { color: var(--yellow); }
+
 .footer {
   text-align: center;
   padding: 2rem;
@@ -679,3 +717,4 @@ kbd {
   .hud-bar { grid-template-columns: repeat(2, 1fr); }
   .navbar { padding: 0.9rem 1rem; }
 }
+

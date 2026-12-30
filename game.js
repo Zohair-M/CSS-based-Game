@@ -13,6 +13,7 @@ const elWeapon = document.getElementById("hud-weapon");
 const elHpBar = document.getElementById("hp-bar");
 const elEmpBar = document.getElementById("emp-bar");
 const elDashBar = document.getElementById("dash-bar");
+const elLeaderboardBody = document.getElementById("leaderboard-body");
 
 const overlayStart = document.getElementById("overlay-start");
 const overlayPause = document.getElementById("overlay-pause");
@@ -51,6 +52,22 @@ function setTheme(name) {
 
 themeButtons.forEach((btn) => btn.addEventListener("click", () => setTheme(btn.dataset.theme)));
 setTheme(localStorage.getItem("cyberAttackTheme") || "cyber");
+
+const btnCrt = document.getElementById("btn-crt");
+let crtEnabled = localStorage.getItem("cyberAttackCRT") !== "false"; // defaults to true
+
+function applyCRT() {
+  document.body.classList.toggle("no-scanlines", !crtEnabled);
+  btnCrt.textContent = `CRT: ${crtEnabled ? "ON" : "OFF"}`;
+  btnCrt.classList.toggle("active", crtEnabled);
+}
+
+btnCrt.addEventListener("click", () => {
+  crtEnabled = !crtEnabled;
+  localStorage.setItem("cyberAttackCRT", crtEnabled);
+  applyCRT();
+});
+applyCRT();
 
 // web audio synth so we don't need mp3 files
 let audioCtx = null;
@@ -126,7 +143,7 @@ function playSound(type) {
   }
 }
 
-const BOOST_DURATION = 720; // 12s assuming 60fps
+const BOOST_DURATION = 1500; // 25s assuming 60fps
 
 // main game state + saved localStorage records
 const state = {
@@ -147,7 +164,9 @@ const state = {
   enemiesToSpawn: 0,
   breakTimer: 0,
   keys: {},
-  mouse: { x: canvas.width / 2, y: canvas.height / 2, down: false }
+  mouse: { x: canvas.width / 2, y: canvas.height / 2, down: false },
+  crosshairSpread: 0,
+  hitMarkerTimer: 0,
 };
 
 // active object pools
@@ -177,6 +196,51 @@ function saveRecords() {
     state.maxCombo = state.combo;
     localStorage.setItem("cyberAttackMaxCombo", state.maxCombo);
   }
+}
+
+function getRunHistory(){
+  try {
+    return JSON.parse(localStorage.getItem("cyberAttackRuns")) || [];
+  } catch {
+    return [];
+  }
+}
+
+function saveRunToHistory() {
+  if (state.score <= 0) return;
+  const runs = getRunHistory();
+  runs.push({
+    score: state.score,
+    wave: state.wave,
+    combo: state.peakRunCombo,
+    theme: document.documentElement.getAttribute("data-theme") || "cyber"
+  });
+  runs.sort((a, b) => b.score - a.score);
+  localStorage.setItem("cyberAttackRuns", JSON.stringify(runs.slice(0, 5)));
+  renderLeaderboard();
+}
+
+function renderLeaderboard() {
+  const runs = getRunHistory();
+  elLeaderboardBody.innerHTML = "";
+
+  if (runs.length === 0) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td colspan="5" style="color: var(--muted)">NO RUNS LOGGED YET</td>`;
+    elLeaderboardBody.appendChild(tr);
+    return;
+  }
+
+  runs.forEach((run, idx) => {
+    const tr = document.createElement("tr");
+    const cells = [`#0${idx + 1}`, run.score, `WAVE ${run.wave}`, `x${run.combo}`, run.theme.toUpperCase()];
+    cells.forEach((val) => {
+      const td = document.createElement("td");
+      td.textContent = val;
+      tr.appendChild(td);
+    });
+    elLeaderboardBody.appendChild(tr);
+  });
 }
 
 // +20% damage per combo level (x1 = 1.0x, x6 = 2.0x, x11 = 3.0x)
@@ -211,6 +275,8 @@ function resetGame() {
   state.spawnTimer = 30;
   state.breakTimer = 0;
   state.paused = false;
+  state.crosshairSpread = 0;
+  state.hitMarkerTimer = 0;
 
   player = {
     x: canvas.width / 2,
@@ -282,6 +348,7 @@ function gameOver() {
   state.running = false;
   state.paused = false;
   saveRecords();
+  saveRunToHistory();
 
   elFinalScore.textContent = state.score;
   elFinalWave.textContent = state.wave;
@@ -346,7 +413,7 @@ function distToSegment(px, py, x1, y1, x2, y2) {
 
 function spawnPowerup(x, y, forcedType = null) {
   const type = forcedType || (Math.random() < 0.5 ? "triple" : "laser");
-  powerups.push({ x, y, type, life: 600, radius: 13 });
+  powerups.push({ x, y, type, life: 1800, radius: 13 });
 }
 
 // pick a random edge outside the canvas and spawn a wave-scaled enemy
@@ -416,13 +483,9 @@ function killEnemy(index) {
 
   if (e.type === "sentinel") {
     shards.push({ x: e.x + 12, y: e.y - 8, life: 480 });
-    if (Math.random() < 0.4) spawnPowerup(e.x, e.y);
-  } else if (e.type === "phantom" && Math.random() < 0.16) {
-    spawnPowerup(e.x, e.y);
   }
   enemies.splice(index, 1);
 }
-
 function damageBoss(amount) {
   if (!boss) return;
   boss.hp -= amount;
@@ -445,6 +508,7 @@ function damageBoss(amount) {
     boss = null;
   }
 }
+
 
 // dash along held movement keys, or toward cursor if standing still
 function triggerDash() {
@@ -597,6 +661,10 @@ function update() {
   if (player.invuln > 0) player.invuln--;
   if (state.shake > 0) state.shake *= 0.88;
 
+  if (state.crosshairSpread > 0.2) state.crosshairSpread *= 0.85;
+  else state.crosshairSpread = 0;
+  if (state.hitMarkerTimer > 0) state.hitMarkerTimer--;
+
   // move player (dash overrides normal steering while active)
   if (player.dashTimer > 0) {
     player.dashTimer--;
@@ -622,6 +690,7 @@ function update() {
   if (isFiring) {
     if (player.laserTimer > 0) {
       player.laserActive = true;
+      state.crosshairSpread = Math.max(state.crosshairSpread, 6);
       player.laserTick++;
       if (player.laserTick % 5 === 0) playSound("laser");
 
@@ -631,6 +700,7 @@ function update() {
           const e = enemies[i];
           const hit = beams.some((b) => distToSegment(e.x, e.y, b.x1, b.y1, b.x2, b.y2) < e.radius + 9);
           if (hit) {
+            state.hitMarkerTimer = 8;
             e.hp -= getComboDamage();
             spawnParticles(e.x, e.y, theme.secondary, 2, 2);
             if (e.hp <= 0) killEnemy(i);
@@ -639,6 +709,7 @@ function update() {
         if (boss) {
           const bossHits = beams.filter((b) => distToSegment(boss.x, boss.y, b.x1, b.y1, b.x2, b.y2) < boss.radius + 9).length;
           if (bossHits > 0) {
+            state.hitMarkerTimer = 8;
             spawnParticles(boss.x + (Math.random() - 0.5) * 20, boss.y + (Math.random() - 0.5) * 20, theme.primary, 2, 2);
             damageBoss(Math.min(2, bossHits) * getComboDamage());
           }
@@ -651,6 +722,7 @@ function update() {
         vx: Math.cos(a) * 11, vy: Math.sin(a) * 11, radius: 4 + Math.min(3, (state.combo -1) * 0.2), // bullets loof chunkier as damgade rises
         color: player.tripleTimer > 0 ? theme.accent : theme.primary
       }));
+      state.crosshairSpread = 10;
       player.fireCooldown = 8;
       playSound("shoot");
     }
@@ -717,6 +789,7 @@ function update() {
 
     for (let j = bullets.length - 1; j >= 0; j--) {
       if (boss && Math.hypot(boss.x - bullets[j].x, boss.y - bullets[j].y) < boss.radius + bullets[j].radius) {
+        state.hitMarkerTimer = 8;
         bullets.splice(j, 1);
         damageBoss(getComboDamage());
       }
@@ -765,6 +838,7 @@ function update() {
     let destroyed = false;
     for (let j = bullets.length - 1; j >= 0; j--) {
       if (Math.hypot(e.x - bullets[j].x, e.y - bullets[j].y) < e.radius + bullets[j].radius) {
+        state.hitMarkerTimer = 8;
         bullets.splice(j, 1);
         e.hp -= getComboDamage();
         if (e.hp <= 0) { destroyed = true; killEnemy(i); break; }
@@ -1017,6 +1091,46 @@ function draw() {
   ctx.textAlign = "left";
   ctx.fillText(`DMG: ${getComboDamage().toFixed(1)}x`, 16, 26);
   ctx.restore();
+
+  
+    // custom spinning reticle at mouse position
+  if (state.running && !state.paused) {
+    const mx = state.mouse.x, my = state.mouse.y;
+    const r = 10 + state.crosshairSpread;
+
+    ctx.save();
+    ctx.translate(mx, my);
+
+    // center dot
+    ctx.fillStyle = theme.primary;
+    ctx.fillRect(-1.5, -1.5, 3, 3);
+
+    // 4 rotating corner ticks
+    ctx.rotate(Date.now() * 0.003);
+    ctx.strokeStyle = theme.primary;
+    ctx.lineWidth = 1.8;
+    for (let i = 0; i < 4; i++) {
+      ctx.rotate(Math.PI / 2);
+      ctx.beginPath();
+      ctx.moveTo(r, -4); ctx.lineTo(r + 4, 0); ctx.lineTo(r, 4);
+      ctx.stroke();
+    }
+
+    // hit marker X flash when shots connect
+    if (state.hitMarkerTimer > 0) {
+      ctx.rotate(-Date.now() * 0.003); // keep X upright
+      ctx.strokeStyle = theme.accent;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-7, -7); ctx.lineTo(-3, -3);
+      ctx.moveTo(7, -7);  ctx.lineTo(3, -3);
+      ctx.moveTo(-7, 7);  ctx.lineTo(-3, 3);
+      ctx.moveTo(7, 7);   ctx.lineTo(3, 3);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  
 }
 
 
@@ -1034,4 +1148,5 @@ function loop() {
 }
 
 resetGame();
+renderLeaderboard();
 loop();
